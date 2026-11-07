@@ -139,7 +139,6 @@ export async function main(argv: string[], opts: MainOptions = {}): Promise<numb
 
   const files = parsed.positionals;
   const values = parsed.values as CliValues;
-
   if (values.help) {
     write(formatHelp());
     return 0;
@@ -150,12 +149,22 @@ export async function main(argv: string[], opts: MainOptions = {}): Promise<numb
     return 0;
   }
 
+  for (const option of OPTIONS) {
+    const value = parsed.values[option.name];
+    if (option.choices && typeof value === 'string' &&
+        !option.choices.some(choice => choice.toLowerCase() === value.toLowerCase())) {
+      writeErr(`jschardet: argument --${option.name}: invalid choice: '${value}' (choose from ${option.choices.join(', ')})\n`);
+      return 2;
+    }
+  }
+
+  const eraName = values['encoding-era'];
+
   const minimal = values.minimal ?? false;
   const language = values.language ?? false;
   const mimeType = values['mime-type'] ?? false;
-  const eraName = values['encoding-era'];
   const era = eraName
-    ? EncodingEra[eraName.toUpperCase() as keyof typeof EncodingEra] ?? EncodingEra.ALL
+    ? EncodingEra[eraName.toUpperCase() as keyof typeof EncodingEra]
     : EncodingEra.ALL;
 
   const include = values['include-encodings']

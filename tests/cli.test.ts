@@ -123,6 +123,15 @@ describe('jschardet CLI — in-process', () => {
     expect(c.stdout()).toContain('with confidence');
   });
 
+  test('-e rejects unknown eras instead of falling back to all eras', async () => {
+    const c = captured({ stdin: new TextEncoder().encode('synthetic local text') });
+    const code = await main(['-e', 'not-an-era'], c.opts);
+    expect(code).toBe(2);
+    expect(c.stderr()).toContain('invalid choice');
+    expect(c.stderr()).toContain('modern_web');
+    expect(c.stdout()).toBe('');
+  });
+
   test('partial failure (some files succeed) exits 0', async () => {
     const good = writeBytes('good.txt', 'Hello world');
     const c = captured();
@@ -319,6 +328,13 @@ describe('jschardet CLI — in-process', () => {
     expect(code).toBe(0);
     expect(c.stdout()).toContain('Usage:');
     expect(c.stdout()).not.toBe(`jschardet ${VERSION}\n`);
+  });
+
+  test.each(['--help', '--version'])('%s ignores an invalid choice', async flag => {
+    const c = captured();
+    expect(await main([flag, '-e', 'not-an-era'], c.opts)).toBe(0);
+    expect(c.stderr()).toBe('');
+    expect(c.stdout()).not.toBe('');
   });
 
   test('--help lists --encoding-era and the derived era names', async () => {
